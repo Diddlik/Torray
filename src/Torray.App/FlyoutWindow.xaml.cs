@@ -264,9 +264,26 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         }
     }
 
+    // The target set comes from the rows the ListBox actually reports as selected, so items hidden by
+    // a live filter never join a batch action.
+    private List<TorrentItemViewModel> GetSelectedItems() => TorrentList.SelectedItems.OfType<TorrentItemViewModel>().ToList();
+
     // Removing keeps the files and sits apart from the destructive delete, which always asks first.
     private void OpenRowMenu(FrameworkElement target, TorrentItemViewModel item, PlacementMode placement = PlacementMode.Bottom)
     {
+        var selected = GetSelectedItems();
+        if (selected.Count > 1 && selected.Contains(item))
+        {
+            // A right-click does not change the selection, so batch actions only apply when the row itself
+            // is part of the multi-selection; otherwise the single-item menu stays authoritative.
+            OpenMenu(
+                target,
+                placement,
+                MenuItem("TorrentStart", (_, _) => _viewModel.StartSelectedCommand.Execute(selected)),
+                MenuItem("TorrentPause", (_, _) => _viewModel.PauseSelectedCommand.Execute(selected)));
+            return;
+        }
+
         var delete = MenuItem("TorrentDeleteData", (_, _) => _viewModel.DeleteWithDataCommand.Execute(item));
         delete.Foreground = (System.Windows.Media.Brush)FindResource("SystemFillColorCriticalBrush");
         OpenMenu(
@@ -347,6 +364,14 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         if (e.Key == Key.Apps)
         {
             OpenRowMenu(row, item);
+            e.Handled = true;
+            return;
+        }
+
+        // Delete and Shift+Delete only act on a single selection; with several rows selected they
+        // do nothing instead of guessing a batch removal.
+        if (e.Key == Key.Delete && GetSelectedItems().Count > 1)
+        {
             e.Handled = true;
             return;
         }

@@ -238,6 +238,16 @@ public sealed partial class FlyoutViewModel : ObservableObject
         ? _service.StartAsync(item.Id)
         : _service.StopAsync(item.Id));
 
+    // Batch actions follow Transmission semantics: starting only resumes stopped torrents,
+    // pausing only affects torrents that are not stopped yet.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task StartSelectedAsync(IReadOnlyCollection<TorrentItemViewModel> items) =>
+        RunBatchAsync(items.Where(item => item.IsStopped).ToList(), ids => _service.StartAsync(ids), "NoticeStartedMany");
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task PauseSelectedAsync(IReadOnlyCollection<TorrentItemViewModel> items) =>
+        RunBatchAsync(items.Where(item => !item.IsStopped).ToList(), ids => _service.StopAsync(ids), "NoticePausedMany");
+
     [RelayCommand]
     private void ShowDetails(TorrentItemViewModel item) =>
         Dialogs?.ShowDetails(new TorrentDetailsViewModel(item.Name, ct => _service.GetDetailsAsync(item.Id, ct)));
@@ -301,6 +311,43 @@ public sealed partial class FlyoutViewModel : ObservableObject
         finally
         {
             if (item is not null)
+            {
+                item.IsBusy = false;
+            }
+        }
+    }
+
+    // Batch variant of RunAsync: every target row is marked busy first so no second action can resend the
+    // same ids while the call is in flight; rows already busy from another action are skipped.
+    private async Task RunBatchAsync(
+        IReadOnlyList<TorrentItemViewModel> items,
+        Func<IReadOnlyCollection<int>, Task> run,
+        string successKey)
+    {
+        var targets = items.Where(item => !item.IsBusy).ToList();
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        var ids = targets.Select(item => item.Id).ToList();
+        foreach (var item in targets)
+        {
+            item.IsBusy = true;
+        }
+
+        try
+        {
+            await run(ids);
+            SetNotice(Strings.Format(successKey, targets.Count), isError: false);
+        }
+        catch (TransmissionRpcException ex)
+        {
+            SetNotice(Strings.Format("RpcError" + ex.Kind, ex.Message), isError: true);
+        }
+        finally
+        {
+            foreach (var item in targets)
             {
                 item.IsBusy = false;
             }
