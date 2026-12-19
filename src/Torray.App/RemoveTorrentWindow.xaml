@@ -25,18 +25,34 @@
                                Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="{StaticResource RemoveQuestion}" FontSize="18" FontWeight="SemiBold"
+                <TextBlock x:Name="QuestionText" Text="{StaticResource RemoveQuestion}" FontSize="18" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="12,0,0,0" />
             </StackPanel>
             <TextBlock Text="{StaticResource RemoveDeleteDataHint}" Margin="0,12,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <Border Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+            <Border x:Name="SingleInfo" Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
                 <StackPanel>
                     <TextBlock x:Name="NameText" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="SizeText" FontSize="12" Margin="0,2,0,0"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Border>
+            <!-- Batch mode replaces the single info block with this list; virtualization keeps large
+                 selections responsive and MaxHeight keeps the dialog usable on small screens. -->
+            <ListBox x:Name="TargetList" Visibility="Collapsed" MaxHeight="240" Margin="0,12,0,0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                     Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Size}" FontSize="12" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
             <TextBlock Text="{StaticResource RemoveKeepDataHint}" Margin="0,12,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </StackPanel>

@@ -41,6 +41,12 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         return ShowOwnedDialog(() => dialog.ShowDialog()) == true;
     }
 
+    public bool ConfirmDeleteDataMany(IReadOnlyList<RemoveTorrentWindow.TargetItem> targets)
+    {
+        var dialog = new RemoveTorrentWindow(targets) { Owner = this };
+        return ShowOwnedDialog(() => dialog.ShowDialog()) == true;
+    }
+
     public IReadOnlyList<string> PickTorrentFiles()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Strings.Get("TorrentFileFilter"), Multiselect = true };
@@ -276,13 +282,16 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         {
             // A right-click does not change the selection, so batch actions only apply when the row itself
             // is part of the multi-selection; otherwise the single-item menu stays authoritative.
+            var deleteMany = MenuItem("TorrentDeleteData", (_, _) => _viewModel.DeleteSelectedWithDataCommand.Execute(selected));
+            deleteMany.Foreground = (System.Windows.Media.Brush)FindResource("SystemFillColorCriticalBrush");
             OpenMenu(
                 target,
                 placement,
                 MenuItem("TorrentStart", (_, _) => _viewModel.StartSelectedCommand.Execute(selected)),
                 MenuItem("TorrentPause", (_, _) => _viewModel.PauseSelectedCommand.Execute(selected)),
                 new Separator(),
-                MenuItem("TorrentRemove", (_, _) => _viewModel.RemoveSelectedCommand.Execute(selected)));
+                MenuItem("TorrentRemove", (_, _) => _viewModel.RemoveSelectedCommand.Execute(selected)),
+                deleteMany);
             return;
         }
 
@@ -371,10 +380,14 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         }
 
         // Delete removes the whole multi-selection without touching the downloaded files; Shift+Delete
-        // stays a confirmed single action, so with several rows selected it does nothing as before.
+        // runs the confirmed bulk data deletion on the same selection.
         if (e.Key == Key.Delete && GetSelectedItems() is { Count: > 1 } selected)
         {
-            if (Keyboard.Modifiers != ModifierKeys.Shift)
+            if (Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                _viewModel.DeleteSelectedWithDataCommand.Execute(selected);
+            }
+            else
             {
                 _viewModel.RemoveSelectedCommand.Execute(selected);
             }

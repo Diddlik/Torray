@@ -24,6 +24,8 @@ public interface IFlyoutDialogs
 {
     bool ConfirmDeleteData(string torrentName, string size);
 
+    bool ConfirmDeleteDataMany(IReadOnlyList<RemoveTorrentWindow.TargetItem> targets);
+
     IReadOnlyList<string> PickTorrentFiles();
 
     void ShowDetails(TorrentDetailsViewModel details);
@@ -254,6 +256,26 @@ public sealed partial class FlyoutViewModel : ObservableObject
     private Task RemoveSelectedAsync(IReadOnlyCollection<TorrentItemViewModel> items) =>
         RunBatchAsync(items.ToList(), ids => _service.RemoveAsync(ids, deleteLocalData: false), "NoticeRemovedMany");
 
+    // Bulk data deletion goes through the same confirmation as the single action; the targets are
+    // captured before the dialog opens so exactly the shown rows are deleted, even if a refresh
+    // removes one of them in the meantime.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task DeleteSelectedWithDataAsync(IReadOnlyCollection<TorrentItemViewModel> items)
+    {
+        var targets = items.Where(item => !item.IsBusy).ToList();
+        if (targets.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Dialogs?.ConfirmDeleteDataMany([.. targets.Select(item => new RemoveTorrentWindow.TargetItem(item.Name, item.SizeText))]) != true)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunBatchWithTargetsAsync(targets, ids => _service.RemoveAsync(ids, deleteLocalData: true), "NoticeDeletedMany");
+    }
+
     [RelayCommand]
     private void ShowDetails(TorrentItemViewModel item) =>
         Dialogs?.ShowDetails(new TorrentDetailsViewModel(item.Name, ct => _service.GetDetailsAsync(item.Id, ct)));
@@ -331,11 +353,17 @@ public sealed partial class FlyoutViewModel : ObservableObject
         string successKey)
     {
         var targets = items.Where(item => !item.IsBusy).ToList();
-        if (targets.Count == 0)
+        if (targets.Count > 0)
         {
-            return;
+            await RunBatchWithTargetsAsync(targets, run, successKey);
         }
+    }
 
+    private async Task RunBatchWithTargetsAsync(
+        IReadOnlyList<TorrentItemViewModel> targets,
+        Func<IReadOnlyCollection<int>, Task> run,
+        string successKey)
+    {
         var ids = targets.Select(item => item.Id).ToList();
         foreach (var item in targets)
         {
