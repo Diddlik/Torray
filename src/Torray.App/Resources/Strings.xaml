@@ -91,6 +91,7 @@
     <sys:String x:Key="NoticeStartedMany">Started {0} torrents.</sys:String>
     <sys:String x:Key="NoticePausedMany">Paused {0} torrents.</sys:String>
     <sys:String x:Key="NoticeRemovedMany">Removed {0} torrents from the list. Downloaded files were kept.</sys:String>
+    <sys:String x:Key="NoticeDeletedMany">Removed {0} torrents and deleted their downloaded files.</sys:String>
 
     <sys:String x:Key="TorrentInputNotMagnet">That is not a magnet link. Magnet links start with "magnet:?xt=urn:btih:".</sys:String>
     <sys:String x:Key="TorrentInputFileNotFound">The .torrent file no longer exists.</sys:String>
@@ -100,6 +101,7 @@
 
     <sys:String x:Key="RemoveTitle">Delete downloaded data</sys:String>
     <sys:String x:Key="RemoveQuestion">Delete downloaded data?</sys:String>
+    <sys:String x:Key="RemoveManyQuestion">Delete the data of {0} torrents?</sys:String>
     <sys:String x:Key="RemoveDeleteDataHint">This removes the torrent from Transmission and permanently deletes its files on the server. This cannot be undone.</sys:String>
     <sys:String x:Key="RemoveKeepDataHint">To keep the files, use "Remove from list" instead.</sys:String>
     <sys:String x:Key="RemoveDeleteData">Delete</sys:String>
