@@ -229,6 +229,7 @@
             <!-- Filters with counts -->
             <ListBox Grid.Row="2" Margin="16,12,16,10" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
                      ItemContainerStyle="{StaticResource Chip}" Background="Transparent" BorderThickness="0" Padding="0"
+                     SelectionChanged="OnFilterSelectionChanged"
                      AutomationProperties.Name="{StaticResource FlyoutFilters}"
                      ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                      Visibility="{Binding IsConfigured, Converter={StaticResource Visible}}">
@@ -280,10 +281,11 @@
                 </Border>
             </StackPanel>
 
-            <!-- Torrent list -->
+            <!-- Torrent list: Ctrl/Shift click selects several rows for batch actions -->
             <ListBox x:Name="TorrentList" Grid.Row="4" Margin="8,0,8,8" ItemsSource="{Binding Torrents}"
                      SelectionMode="Extended"
                      Background="Transparent" BorderThickness="0" Padding="0"
+                     SelectionChanged="OnTorrentSelectionChanged"
                      PreviewKeyDown="OnTorrentListKeyDown"
                      AutomationProperties.Name="{StaticResource FlyoutTorrentList}"
                      HorizontalContentAlignment="Stretch"

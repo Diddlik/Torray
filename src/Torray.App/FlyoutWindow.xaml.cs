@@ -263,11 +263,45 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
-        if (sender is ListBoxItem { DataContext: TorrentItemViewModel item } row)
+        if (sender is not ListBoxItem { DataContext: TorrentItemViewModel item } row)
+        {
+            return;
+        }
+
+        // Inside a multi-selection the right click acts on the whole selection, like other list apps.
+        if (ItemsControl.ItemsControlFromItemContainer(row) is ListBox { SelectedItems.Count: > 1 } list)
+        {
+            OpenSelectionMenu(row, list.SelectedItems.OfType<TorrentItemViewModel>().ToList(), PlacementMode.MousePoint);
+        }
+        else
         {
             OpenRowMenu(row, item, PlacementMode.MousePoint);
-            e.Handled = true;
         }
+
+        e.Handled = true;
+    }
+
+    // Batch entries for a multi-selection; counts are part of the header so the target stays clear.
+    private void OpenSelectionMenu(FrameworkElement target, IReadOnlyList<TorrentItemViewModel> selection, PlacementMode placement)
+    {
+        var count = selection.Count;
+        var delete = FormatMenuItem(Strings.Format("SelectionDeleteData", count), (_, _) => _viewModel.DeleteSelectedWithDataCommand.Execute(selection));
+        delete.Foreground = (System.Windows.Media.Brush)FindResource("SystemFillColorCriticalBrush");
+        OpenMenu(
+            target,
+            placement,
+            FormatMenuItem(Strings.Format("SelectionPause", count), (_, _) => _viewModel.PauseSelectedCommand.Execute(selection)),
+            FormatMenuItem(Strings.Format("SelectionStart", count), (_, _) => _viewModel.StartSelectedCommand.Execute(selection)),
+            new Separator(),
+            FormatMenuItem(Strings.Format("SelectionRemove", count), (_, _) => _viewModel.RemoveSelectedCommand.Execute(selection)),
+            delete);
+    }
+
+    private static MenuItem FormatMenuItem(string header, RoutedEventHandler click)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += click;
+        return item;
     }
 
     // The target set comes from the rows the ListBox actually reports as selected, so items hidden by
@@ -363,10 +397,44 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         menu.IsOpen = true;
     }
 
+    // The selection lives in the list; the view model mirrors it so the batch commands have one source.
+    private void OnTorrentSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox list)
+        {
+            _viewModel.UpdateSelection(list.SelectedItems.OfType<TorrentItemViewModel>().ToList());
+        }
+    }
+
+    // A filter change invalidates the previous selection; the batch commands must not act on hidden rows.
+    private void OnFilterSelectionChanged(object sender, SelectionChangedEventArgs e) => TorrentList.SelectedItems.Clear();
+
     // Row actions without a mouse: Space or Enter pauses/resumes, Delete removes and keeps the files,
     // Shift+Delete deletes the files after confirmation, the menu key opens the row menu.
+    // With several rows selected, Space/Enter/Delete/Shift+Delete apply to the whole selection instead.
     private void OnTorrentListKeyDown(object sender, KeyEventArgs e)
     {
+        if (sender is ListBox { SelectedItems.Count: > 1 } list)
+        {
+            var selection = list.SelectedItems.OfType<TorrentItemViewModel>().ToList();
+            ICommand? batch = e.Key switch
+            {
+                Key.Space or Key.Enter => selection.Any(t => !t.IsStopped)
+                    ? _viewModel.PauseSelectedCommand
+                    : _viewModel.StartSelectedCommand,
+                Key.Delete when Keyboard.Modifiers == ModifierKeys.Shift => _viewModel.DeleteSelectedWithDataCommand,
+                Key.Delete => _viewModel.RemoveSelectedCommand,
+                _ => null,
+            };
+            if (batch is not null)
+            {
+                batch.Execute(selection);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (e.OriginalSource is not ListBoxItem { DataContext: TorrentItemViewModel item } row)
         {
             return;

@@ -38,6 +38,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
     private readonly TorrentService _service;
     private readonly ObservableCollection<TorrentItemViewModel> _torrents = [];
     private readonly Dictionary<int, TorrentItemViewModel> _torrentsById = [];
+    private readonly ObservableCollection<TorrentItemViewModel> _selectedTorrents = [];
     private readonly DispatcherTimer _noticeTimer;
     private ConnectionState _state = ConnectionState.NotConfigured;
 
@@ -88,6 +89,22 @@ public sealed partial class FlyoutViewModel : ObservableObject
     public IReadOnlyList<FilterOption> Filters { get; }
 
     public ListCollectionView Torrents { get; }
+
+    // Mirrors the list's selection so the batch commands below have a single source of truth.
+    public ObservableCollection<TorrentItemViewModel> SelectedTorrents => _selectedTorrents;
+
+    public int SelectedCount => _selectedTorrents.Count;
+
+    public void UpdateSelection(IReadOnlyList<TorrentItemViewModel> selected)
+    {
+        _selectedTorrents.Clear();
+        foreach (var item in selected)
+        {
+            _selectedTorrents.Add(item);
+        }
+
+        OnPropertyChanged(nameof(SelectedCount));
+    }
 
     [ObservableProperty]
     public partial FilterOption SelectedFilter { get; set; }
@@ -307,8 +324,18 @@ public sealed partial class FlyoutViewModel : ObservableObject
     {
         EmptyTitle = Strings.Get("FlyoutEmpty" + value.Filter);
         EmptyHint = Strings.Get("FlyoutEmptyHint" + value.Filter);
+        ClearSelection();
         Torrents.Refresh();
         UpdateEmptyState();
+    }
+
+    private void ClearSelection()
+    {
+        if (_selectedTorrents.Count > 0)
+        {
+            _selectedTorrents.Clear();
+            OnPropertyChanged(nameof(SelectedCount));
+        }
     }
 
     // Marks the row busy so a second click cannot send the same command while the first is in flight.
@@ -427,6 +454,10 @@ public sealed partial class FlyoutViewModel : ObservableObject
         {
             _torrentsById.Remove(removed.Id);
             _torrents.Remove(removed);
+            if (_selectedTorrents.Remove(removed))
+            {
+                OnPropertyChanged(nameof(SelectedCount));
+            }
         }
     }
 

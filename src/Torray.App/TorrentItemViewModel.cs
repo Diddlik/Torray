@@ -14,6 +14,9 @@ public sealed partial class TorrentItemViewModel : ObservableObject
 
     public int Id { get; }
 
+    // Raw byte count for the delete confirmation total; SizeText is only the formatted per-row string.
+    public long SizeWhenDone { get; private set; }
+
     [ObservableProperty]
     public partial string Name { get; set; }
 
@@ -54,6 +57,7 @@ public sealed partial class TorrentItemViewModel : ObservableObject
     public void Update(Torrent torrent)
     {
         Name = torrent.Name;
+        SizeWhenDone = torrent.SizeWhenDone;
         Status = torrent.Status;
         QueuePosition = torrent.QueuePosition;
         Percent = torrent.PercentDone * 100;

@@ -93,6 +93,11 @@
     <sys:String x:Key="NoticeRemovedMany">Removed {0} torrents from the list. Downloaded files were kept.</sys:String>
     <sys:String x:Key="NoticeDeletedMany">Removed {0} torrents and deleted their downloaded files.</sys:String>
 
+    <sys:String x:Key="SelectionPause">Pause ({0})</sys:String>
+    <sys:String x:Key="SelectionStart">Resume ({0})</sys:String>
+    <sys:String x:Key="SelectionRemove">Remove from list ({0})</sys:String>
+    <sys:String x:Key="SelectionDeleteData">Remove and delete data… ({0})</sys:String>
+
     <sys:String x:Key="TorrentInputNotMagnet">That is not a magnet link. Magnet links start with "magnet:?xt=urn:btih:".</sys:String>
     <sys:String x:Key="TorrentInputFileNotFound">The .torrent file no longer exists.</sys:String>
     <sys:String x:Key="TorrentInputFileTooLarge">The file is too large to be a .torrent file (limit 10 MB).</sys:String>
@@ -106,6 +111,8 @@
     <sys:String x:Key="RemoveKeepDataHint">To keep the files, use "Remove from list" instead.</sys:String>
     <sys:String x:Key="RemoveDeleteData">Delete</sys:String>
     <sys:String x:Key="RemoveCancel">Cancel</sys:String>
+    <sys:String x:Key="RemoveMultipleNames">{0} torrents selected</sys:String>
+    <sys:String x:Key="RemoveSizeAtLeast">At least {0}</sys:String>
     <sys:String x:Key="FlyoutDownloadRate">↓ {0}</sys:String>
     <sys:String x:Key="FlyoutUploadRate">↑ {0}</sys:String>
     <sys:String x:Key="FlyoutEmptyAll">No torrents yet</sys:String>
