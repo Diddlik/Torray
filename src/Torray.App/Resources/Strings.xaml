@@ -88,6 +88,8 @@
     <sys:String x:Key="NoticeDuplicate">"{0}" is already in the list.</sys:String>
     <sys:String x:Key="NoticeRemoved">Removed "{0}" from the list. Downloaded files were kept.</sys:String>
     <sys:String x:Key="NoticeRemovedWithData">Removed "{0}" and deleted its downloaded files.</sys:String>
+    <sys:String x:Key="NoticeStartedMany">Started {0} torrents.</sys:String>
+    <sys:String x:Key="NoticePausedMany">Paused {0} torrents.</sys:String>
 
     <sys:String x:Key="TorrentInputNotMagnet">That is not a magnet link. Magnet links start with "magnet:?xt=urn:btih:".</sys:String>
     <sys:String x:Key="TorrentInputFileNotFound">The .torrent file no longer exists.</sys:String>

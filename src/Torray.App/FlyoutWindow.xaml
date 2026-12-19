@@ -281,7 +281,8 @@
             </StackPanel>
 
             <!-- Torrent list -->
-            <ListBox Grid.Row="4" Margin="8,0,8,8" ItemsSource="{Binding Torrents}"
+            <ListBox x:Name="TorrentList" Grid.Row="4" Margin="8,0,8,8" ItemsSource="{Binding Torrents}"
+                     SelectionMode="Extended"
                      Background="Transparent" BorderThickness="0" Padding="0"
                      PreviewKeyDown="OnTorrentListKeyDown"
                      AutomationProperties.Name="{StaticResource FlyoutTorrentList}"
