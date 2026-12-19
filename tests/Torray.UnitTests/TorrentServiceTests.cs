@@ -109,6 +109,18 @@ public sealed class TorrentServiceTests
     }
 
     [Fact]
+    public async Task Batch_remove_passes_all_ids_and_keeps_data_when_the_delete_flag_is_false()
+    {
+        var service = new TorrentService(NullLogger<TorrentService>.Instance);
+        var client = new FakeClient(() => []);
+        service.SetClient(client);
+
+        await service.RemoveAsync([1, 2, 3], deleteLocalData: false, Token);
+
+        Assert.Equal(["remove 1 2 3 False"], client.Calls);
+    }
+
+    [Fact]
     public async Task Batch_commands_reject_empty_ids_without_calling_the_client()
     {
         var service = new TorrentService(NullLogger<TorrentService>.Instance);

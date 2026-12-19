@@ -280,7 +280,9 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
                 target,
                 placement,
                 MenuItem("TorrentStart", (_, _) => _viewModel.StartSelectedCommand.Execute(selected)),
-                MenuItem("TorrentPause", (_, _) => _viewModel.PauseSelectedCommand.Execute(selected)));
+                MenuItem("TorrentPause", (_, _) => _viewModel.PauseSelectedCommand.Execute(selected)),
+                new Separator(),
+                MenuItem("TorrentRemove", (_, _) => _viewModel.RemoveSelectedCommand.Execute(selected)));
             return;
         }
 
@@ -368,10 +370,15 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
             return;
         }
 
-        // Delete and Shift+Delete only act on a single selection; with several rows selected they
-        // do nothing instead of guessing a batch removal.
-        if (e.Key == Key.Delete && GetSelectedItems().Count > 1)
+        // Delete removes the whole multi-selection without touching the downloaded files; Shift+Delete
+        // stays a confirmed single action, so with several rows selected it does nothing as before.
+        if (e.Key == Key.Delete && GetSelectedItems() is { Count: > 1 } selected)
         {
+            if (Keyboard.Modifiers != ModifierKeys.Shift)
+            {
+                _viewModel.RemoveSelectedCommand.Execute(selected);
+            }
+
             e.Handled = true;
             return;
         }

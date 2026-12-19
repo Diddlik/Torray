@@ -248,6 +248,12 @@ public sealed partial class FlyoutViewModel : ObservableObject
     private Task PauseSelectedAsync(IReadOnlyCollection<TorrentItemViewModel> items) =>
         RunBatchAsync(items.Where(item => !item.IsStopped).ToList(), ids => _service.StopAsync(ids), "NoticePausedMany");
 
+    // Removing in bulk keeps the downloaded files, mirroring the single-item remove; deleting data
+    // always stays a confirmed single action.
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task RemoveSelectedAsync(IReadOnlyCollection<TorrentItemViewModel> items) =>
+        RunBatchAsync(items.ToList(), ids => _service.RemoveAsync(ids, deleteLocalData: false), "NoticeRemovedMany");
+
     [RelayCommand]
     private void ShowDetails(TorrentItemViewModel item) =>
         Dialogs?.ShowDetails(new TorrentDetailsViewModel(item.Name, ct => _service.GetDetailsAsync(item.Id, ct)));
