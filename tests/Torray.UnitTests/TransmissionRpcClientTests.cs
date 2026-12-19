@@ -268,6 +268,63 @@ public sealed class TransmissionRpcClientTests
     }
 
     [Fact]
+    public async Task Batch_calls_send_all_ids_in_a_single_request()
+    {
+        var handler = new FakeHandler(_ => Json("""{"result":"success","arguments":{}}"""));
+        var client = CreateClient(handler);
+        var ids = new[] { 4, 5, 7 };
+
+        await client.StartAsync(ids, Token);
+        await client.StopAsync(ids, Token);
+        await client.RemoveAsync(ids, deleteLocalData: false, Token);
+
+        Assert.Equal(3, handler.Requests.Count);
+        foreach (var request in handler.Requests)
+        {
+            var arguments = request.Body.GetProperty("arguments");
+            Assert.Equal(ids, arguments.GetProperty("ids").EnumerateArray().Select(i => i.GetInt32()));
+        }
+
+        Assert.Equal("torrent-start", handler.Requests[0].Body.GetProperty("method").GetString());
+        Assert.Equal("torrent-stop", handler.Requests[1].Body.GetProperty("method").GetString());
+        Assert.Equal("torrent-remove", handler.Requests[2].Body.GetProperty("method").GetString());
+    }
+
+    [Fact]
+    public async Task Batch_calls_reject_empty_ids_without_sending_a_request()
+    {
+        var handler = new FakeHandler(_ => Json("""{"result":"success","arguments":{}}"""));
+        var client = CreateClient(handler);
+        var ids = Array.Empty<int>();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => client.StartAsync(ids, Token));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.StopAsync(ids, Token));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.RemoveAsync(ids, deleteLocalData: false, Token));
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Batch_RemoveAsync_sends_delete_flag_in_dialect_specific_form()
+    {
+        var legacy = new FakeHandler(_ => Json("""{"result":"success","arguments":{}}"""));
+        var jsonRpc = new FakeHandler(
+            _ => Conflict("abc", rpcVersion: "6.0.0"),
+            _ => Json("""{"jsonrpc":"2.0","result":{},"id":1}"""));
+        var ids = new[] { 3, 8 };
+
+        await CreateClient(legacy).RemoveAsync(ids, deleteLocalData: true, Token);
+        await CreateClient(jsonRpc).RemoveAsync(ids, deleteLocalData: false, Token);
+
+        var legacyArgs = legacy.Requests[0].Body.GetProperty("arguments");
+        Assert.Equal(ids, legacyArgs.GetProperty("ids").EnumerateArray().Select(i => i.GetInt32()));
+        Assert.True(legacyArgs.GetProperty("delete-local-data").GetBoolean());
+        var jsonRpcParams = jsonRpc.Requests[1].Body.GetProperty("params");
+        Assert.Equal(ids, jsonRpcParams.GetProperty("ids").EnumerateArray().Select(i => i.GetInt32()));
+        Assert.False(jsonRpcParams.GetProperty("delete_local_data").GetBoolean());
+    }
+
+    [Fact]
     public async Task AddMetainfoAsync_sends_base64_and_reports_new_torrent()
     {
         var handler = new FakeHandler(_ => Json("""

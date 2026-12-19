@@ -203,9 +203,18 @@ public sealed class WatchFolderServiceTests : IDisposable
         public Task RemoveAsync(int id, bool deleteLocalData, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task RemoveAsync(IReadOnlyCollection<int> ids, bool deleteLocalData, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task StartAsync(int id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+        public Task StartAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task StopAsync(int id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task StopAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
 
         public Task<AddedTorrent> AddMagnetAsync(
             string magnetUri, AddTorrentOptions options, CancellationToken cancellationToken = default) =>

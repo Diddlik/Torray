@@ -67,11 +67,23 @@ public sealed class TorrentService(ILogger<TorrentService> logger) : BackgroundS
         return RunAsync(client => client.RemoveAsync(id, deleteLocalData, cancellationToken));
     }
 
+    public Task RemoveAsync(IReadOnlyCollection<int> ids, bool deleteLocalData, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation("Removing torrents {Ids} (delete local data: {DeleteLocalData})", ids, deleteLocalData);
+        return RunAsync(client => client.RemoveAsync(ids, deleteLocalData, cancellationToken));
+    }
+
     public Task StartAsync(int id, CancellationToken cancellationToken = default) =>
         RunAsync(client => client.StartAsync(id, cancellationToken));
 
+    public Task StartAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+        RunAsync(client => client.StartAsync(ids, cancellationToken));
+
     public Task StopAsync(int id, CancellationToken cancellationToken = default) =>
         RunAsync(client => client.StopAsync(id, cancellationToken));
+
+    public Task StopAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+        RunAsync(client => client.StopAsync(ids, cancellationToken));
 
     public Task<AddedTorrent> AddFileAsync(
         byte[] metainfo, AddTorrentOptions options, CancellationToken cancellationToken = default) =>

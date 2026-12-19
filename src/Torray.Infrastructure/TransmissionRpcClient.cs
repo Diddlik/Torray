@@ -54,22 +54,54 @@ public sealed class TransmissionRpcClient(HttpClient httpClient, Uri endpoint, A
         }
     }
 
-    public async Task RemoveAsync(int id, bool deleteLocalData, CancellationToken cancellationToken = default) =>
-        await SendAsync(
+    public Task RemoveAsync(int id, bool deleteLocalData, CancellationToken cancellationToken = default) =>
+        RemoveAsync([id], deleteLocalData, cancellationToken);
+
+    public Task RemoveAsync(IReadOnlyCollection<int> ids, bool deleteLocalData, CancellationToken cancellationToken = default)
+    {
+        EnsureNonEmpty(ids);
+        return SendAsync(
             "torrent-remove",
             "torrent_remove",
             cancellationToken,
             d => new JsonObject
             {
-                ["ids"] = new JsonArray(id),
+                ["ids"] = IdsArray(ids),
                 [d == RpcDialect.JsonRpc ? "delete_local_data" : "delete-local-data"] = deleteLocalData,
             });
+    }
 
-    public async Task StartAsync(int id, CancellationToken cancellationToken = default) =>
-        await SendAsync("torrent-start", "torrent_start", cancellationToken, _ => new JsonObject { ["ids"] = new JsonArray(id) });
+    public Task StartAsync(int id, CancellationToken cancellationToken = default) =>
+        StartAsync([id], cancellationToken);
 
-    public async Task StopAsync(int id, CancellationToken cancellationToken = default) =>
-        await SendAsync("torrent-stop", "torrent_stop", cancellationToken, _ => new JsonObject { ["ids"] = new JsonArray(id) });
+    public Task StartAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+        SendIdsAsync("torrent-start", "torrent_start", ids, cancellationToken);
+
+    public Task StopAsync(int id, CancellationToken cancellationToken = default) =>
+        StopAsync([id], cancellationToken);
+
+    public Task StopAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default) =>
+        SendIdsAsync("torrent-stop", "torrent_stop", ids, cancellationToken);
+
+    private Task SendIdsAsync(
+        string legacyMethod, string jsonRpcMethod, IReadOnlyCollection<int> ids, CancellationToken cancellationToken)
+    {
+        EnsureNonEmpty(ids);
+        return SendAsync(legacyMethod, jsonRpcMethod, cancellationToken, _ => new JsonObject { ["ids"] = IdsArray(ids) });
+    }
+
+    // Rejects an empty target set before any request is sent.
+    private static void EnsureNonEmpty(IReadOnlyCollection<int> ids)
+    {
+        if (ids.Count == 0)
+        {
+            throw new ArgumentException("At least one torrent id is required.", nameof(ids));
+        }
+    }
+
+    // The array is built per attempt because SendAsync may re-send after the CSRF handshake.
+    private static JsonArray IdsArray(IReadOnlyCollection<int> ids) =>
+        new([.. ids.Select(id => (JsonNode)id)]);
 
     public Task<AddedTorrent> AddMetainfoAsync(
         byte[] metainfo, AddTorrentOptions options, CancellationToken cancellationToken = default) =>
