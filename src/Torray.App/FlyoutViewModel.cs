@@ -24,6 +24,8 @@ public interface IFlyoutDialogs
 {
     bool ConfirmDeleteData(string torrentName, string size);
 
+    bool ConfirmDeleteData(IReadOnlyList<TorrentItemViewModel> torrents);
+
     IReadOnlyList<string> PickTorrentFiles();
 
     void ShowDetails(TorrentDetailsViewModel details);
@@ -36,6 +38,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
     private readonly TorrentService _service;
     private readonly ObservableCollection<TorrentItemViewModel> _torrents = [];
     private readonly Dictionary<int, TorrentItemViewModel> _torrentsById = [];
+    private readonly ObservableCollection<TorrentItemViewModel> _selectedTorrents = [];
     private readonly DispatcherTimer _noticeTimer;
     private ConnectionState _state = ConnectionState.NotConfigured;
 
@@ -86,6 +89,22 @@ public sealed partial class FlyoutViewModel : ObservableObject
     public IReadOnlyList<FilterOption> Filters { get; }
 
     public ListCollectionView Torrents { get; }
+
+    // Mirrors the list's selection so the batch commands below have a single source of truth.
+    public ObservableCollection<TorrentItemViewModel> SelectedTorrents => _selectedTorrents;
+
+    public int SelectedCount => _selectedTorrents.Count;
+
+    public void UpdateSelection(IReadOnlyList<TorrentItemViewModel> selected)
+    {
+        _selectedTorrents.Clear();
+        foreach (var item in selected)
+        {
+            _selectedTorrents.Add(item);
+        }
+
+        OnPropertyChanged(nameof(SelectedCount));
+    }
 
     [ObservableProperty]
     public partial FilterOption SelectedFilter { get; set; }
@@ -252,6 +271,35 @@ public sealed partial class FlyoutViewModel : ObservableObject
             ? RemoveAsync(item, deleteData: true)
             : Task.CompletedTask;
 
+    // Batch actions apply to the multi-selection; each command only touches rows whose state matches,
+    // and rows with a command already in flight are skipped so nothing is sent twice.
+    [RelayCommand]
+    private Task PauseSelectedAsync() => RunBatchAsync(
+        SelectedTorrents.Where(t => !t.IsBusy && !t.IsStopped).ToList(),
+        t => _service.StopAsync(t.Id), "NoticeBatchPaused");
+
+    [RelayCommand]
+    private Task StartSelectedAsync() => RunBatchAsync(
+        SelectedTorrents.Where(t => !t.IsBusy && t.IsStopped).ToList(),
+        t => _service.StartAsync(t.Id), "NoticeBatchStarted");
+
+    [RelayCommand]
+    private Task RemoveSelectedAsync() => RunBatchAsync(
+        SelectedTorrents.Where(t => !t.IsBusy).ToList(),
+        t => _service.RemoveAsync(t.Id, deleteLocalData: false), "NoticeBatchRemoved");
+
+    [RelayCommand]
+    private Task DeleteSelectedWithDataAsync()
+    {
+        var targets = SelectedTorrents.Where(t => !t.IsBusy).ToList();
+        if (targets.Count == 0 || Dialogs?.ConfirmDeleteData(targets) != true)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RunBatchAsync(targets, t => _service.RemoveAsync(t.Id, deleteLocalData: true), "NoticeBatchRemovedWithData");
+    }
+
     [RelayCommand]
     private void DismissNotice()
     {
@@ -269,8 +317,57 @@ public sealed partial class FlyoutViewModel : ObservableObject
     {
         EmptyTitle = Strings.Get("FlyoutEmpty" + value.Filter);
         EmptyHint = Strings.Get("FlyoutEmptyHint" + value.Filter);
+        ClearSelection();
         Torrents.Refresh();
         UpdateEmptyState();
+    }
+
+    private void ClearSelection()
+    {
+        if (_selectedTorrents.Count > 0)
+        {
+            _selectedTorrents.Clear();
+            OnPropertyChanged(nameof(SelectedCount));
+        }
+    }
+
+    // Runs one command per row, marks each row busy like the single-row RunAsync, and reports the batch
+    // result once: an error from any row stays visible, otherwise the notice counts the affected rows.
+    private async Task RunBatchAsync(IReadOnlyList<TorrentItemViewModel> targets, Func<TorrentItemViewModel, Task> action, string successNoticeKey)
+    {
+        if (targets.Count == 0)
+        {
+            return;
+        }
+
+        string? error = null;
+        var succeeded = 0;
+        foreach (var item in targets)
+        {
+            item.IsBusy = true;
+            try
+            {
+                await action(item);
+                succeeded++;
+            }
+            catch (TransmissionRpcException ex)
+            {
+                error ??= Strings.Format("RpcError" + ex.Kind, ex.Message);
+            }
+            finally
+            {
+                item.IsBusy = false;
+            }
+        }
+
+        if (error is not null)
+        {
+            SetNotice(error, isError: true);
+        }
+        else
+        {
+            SetNotice(Strings.Format(successNoticeKey, succeeded), isError: false);
+        }
     }
 
     // Marks the row busy so a second click cannot send the same command while the first is in flight.
@@ -346,6 +443,10 @@ public sealed partial class FlyoutViewModel : ObservableObject
         {
             _torrentsById.Remove(removed.Id);
             _torrents.Remove(removed);
+            if (_selectedTorrents.Remove(removed))
+            {
+                OnPropertyChanged(nameof(SelectedCount));
+            }
         }
     }
 

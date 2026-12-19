@@ -21,6 +21,8 @@ On first start, click the tray icon and choose **Set up connection**.
   The options button sets a download folder on the server and whether to add paused.
 - **Row actions:** pause or resume with one click. The **⋯** menu has details (trackers, peers, ratio), copy name,
   **Remove from list** (keeps the files), and **Remove and delete data…** (always asks first).
+- **Multi-select:** Ctrl+click or Shift+click selects several torrents; right-click then pauses, resumes, removes, or
+  deletes the whole selection (deleting with data asks once with count and total size).
 - **Several servers:** switch with the arrow next to the server name. Each server keeps its own password.
 - **Watch folders:** new `.torrent` files in chosen folders are uploaded once fully written, retried when the server is
   unreachable, and optionally moved to an `Added` subfolder.
@@ -58,8 +60,8 @@ To release, set `<Version>` in `Directory.Build.props`, commit, and push a match
 The release workflow builds the installer and publishes the GitHub release that installed copies update from.
 
 See [REQUIREMENTS.md](REQUIREMENTS.md) for the full specification. Not implemented yet (spec P1): a drop target on the
-tray icon, a clipboard magnet helper, file selection and priorities, per-torrent speed limits, search and multi-select,
-and daemon-to-Windows path mapping.
+tray icon, a clipboard magnet helper, file selection and priorities, per-torrent speed limits, search, and
+daemon-to-Windows path mapping.
 
 ## License
 
