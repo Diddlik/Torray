@@ -9,9 +9,16 @@ public interface ITransmissionRpcClient
     // Transmission always discards its copy of the .torrent file; deleteLocalData also deletes the downloaded payload.
     Task RemoveAsync(int id, bool deleteLocalData, CancellationToken cancellationToken = default);
 
+    // Batch variants send all ids in a single request and reject empty collections with an ArgumentException.
+    Task RemoveAsync(IReadOnlyCollection<int> ids, bool deleteLocalData, CancellationToken cancellationToken = default);
+
     Task StartAsync(int id, CancellationToken cancellationToken = default);
 
+    Task StartAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+
     Task StopAsync(int id, CancellationToken cancellationToken = default);
+
+    Task StopAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
 
     Task<AddedTorrent> AddMetainfoAsync(byte[] metainfo, AddTorrentOptions options, CancellationToken cancellationToken = default);
 

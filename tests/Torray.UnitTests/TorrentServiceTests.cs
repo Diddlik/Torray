@@ -93,6 +93,36 @@ public sealed class TorrentServiceTests
         Assert.True(added.IsDuplicate);
     }
 
+    [Fact]
+    public async Task Batch_commands_pass_all_ids_to_the_client()
+    {
+        var service = new TorrentService(NullLogger<TorrentService>.Instance);
+        var client = new FakeClient(() => []);
+        service.SetClient(client);
+        var ids = new[] { 1, 2, 3 };
+
+        await service.StartAsync(ids, Token);
+        await service.StopAsync(ids, Token);
+        await service.RemoveAsync(ids, deleteLocalData: true, Token);
+
+        Assert.Equal(["start 1 2 3", "stop 1 2 3", "remove 1 2 3 True"], client.Calls);
+    }
+
+    [Fact]
+    public async Task Batch_commands_reject_empty_ids_without_calling_the_client()
+    {
+        var service = new TorrentService(NullLogger<TorrentService>.Instance);
+        var client = new FakeClient(() => []);
+        service.SetClient(client);
+        var ids = Array.Empty<int>();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.StartAsync(ids, Token));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.StopAsync(ids, Token));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.RemoveAsync(ids, deleteLocalData: false, Token));
+
+        Assert.Empty(client.Calls);
+    }
+
     private sealed class FakeClient(Func<IReadOnlyList<Torrent>> torrents, Task? gate = null) : ITransmissionRpcClient
     {
         public List<string> Calls { get; } = [];
@@ -106,9 +136,42 @@ public sealed class TorrentServiceTests
             return Task.CompletedTask;
         }
 
+        public Task RemoveAsync(IReadOnlyCollection<int> ids, bool deleteLocalData, CancellationToken cancellationToken = default)
+        {
+            if (ids.Count == 0)
+            {
+                throw new ArgumentException("At least one torrent id is required.", nameof(ids));
+            }
+
+            Calls.Add($"remove {string.Join(" ", ids)} {deleteLocalData}");
+            return Task.CompletedTask;
+        }
+
         public Task StartAsync(int id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+        public Task StartAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+        {
+            if (ids.Count == 0)
+            {
+                throw new ArgumentException("At least one torrent id is required.", nameof(ids));
+            }
+
+            Calls.Add($"start {string.Join(" ", ids)}");
+            return Task.CompletedTask;
+        }
+
         public Task StopAsync(int id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task StopAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+        {
+            if (ids.Count == 0)
+            {
+                throw new ArgumentException("At least one torrent id is required.", nameof(ids));
+            }
+
+            Calls.Add($"stop {string.Join(" ", ids)}");
+            return Task.CompletedTask;
+        }
 
         public Task<AddedTorrent> AddMetainfoAsync(
             byte[] metainfo, AddTorrentOptions options, CancellationToken cancellationToken = default) =>
