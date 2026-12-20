@@ -127,6 +127,9 @@
     <sys:String x:Key="FlyoutEmptyHintErrors">Everything is working.</sys:String>
     <sys:String x:Key="FlyoutTorrentList">Torrents</sys:String>
     <sys:String x:Key="FlyoutFilters">Filter</sys:String>
+    <sys:String x:Key="FlyoutSelectTorrent">Select torrent</sys:String>
+    <sys:String x:Key="FlyoutSelectionCountSingle">1 item selected</sys:String>
+    <sys:String x:Key="FlyoutSelectionCount">{0} items selected</sys:String>
 
     <sys:String x:Key="FilterAll">All</sys:String>
     <sys:String x:Key="FilterDownloading">Downloading</sys:String>
