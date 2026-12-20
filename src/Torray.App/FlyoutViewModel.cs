@@ -41,6 +41,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
     private readonly ObservableCollection<TorrentItemViewModel> _selectedTorrents = [];
     private readonly DispatcherTimer _noticeTimer;
     private ConnectionState _state = ConnectionState.NotConfigured;
+    private DateTimeOffset? _lastSuccess;
 
     public FlyoutViewModel(TorrentService service)
     {
@@ -104,6 +105,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(SelectedCount));
+        RefreshFooter();
     }
 
     [ObservableProperty]
@@ -185,6 +187,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
     public void Apply(TorrentSnapshot snapshot)
     {
         _state = snapshot.State;
+        _lastSuccess = snapshot.LastSuccess;
         MergeTorrents(snapshot.Torrents);
 
         IsConnected = snapshot.State == ConnectionState.Connected;
@@ -199,11 +202,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
             _ => "FlyoutCannotConnect",
         });
         ErrorText = snapshot.Error is { } error ? Strings.Format("RpcError" + error, string.Empty) : string.Empty;
-        FooterText = !IsOffline
-            ? Strings.Get("FlyoutDropHint")
-            : snapshot.LastSuccess is { } time
-                ? Strings.Format("FlyoutLastRefresh", time)
-                : Strings.Get("FlyoutNeverRefreshed");
+        RefreshFooter();
 
         DownloadRate = Strings.Format("FlyoutDownloadRate", DisplayFormat.Rate(snapshot.Torrents.Sum(t => t.DownloadRate)));
         UploadRate = Strings.Format("FlyoutUploadRate", DisplayFormat.Rate(snapshot.Torrents.Sum(t => t.UploadRate)));
@@ -335,6 +334,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
         {
             _selectedTorrents.Clear();
             OnPropertyChanged(nameof(SelectedCount));
+            RefreshFooter();
         }
     }
 
@@ -450,6 +450,7 @@ public sealed partial class FlyoutViewModel : ObservableObject
             }
         }
 
+        var selectionChanged = false;
         foreach (var removed in _torrentsById.Values.Where(item => !seen.Contains(item.Id)).ToList())
         {
             _torrentsById.Remove(removed.Id);
@@ -457,9 +458,34 @@ public sealed partial class FlyoutViewModel : ObservableObject
             if (_selectedTorrents.Remove(removed))
             {
                 OnPropertyChanged(nameof(SelectedCount));
+                selectionChanged = true;
             }
+        }
+
+        if (selectionChanged)
+        {
+            RefreshFooter();
         }
     }
 
     private void UpdateEmptyState() => IsEmpty = _state == ConnectionState.Connected && Torrents.IsEmpty;
+
+    // A live selection count takes over the status line; otherwise the drop hint or the age of the
+    // shown data while offline. Called whenever either input changes so the count never goes stale.
+    private void RefreshFooter()
+    {
+        if (_selectedTorrents.Count > 0)
+        {
+            FooterText = _selectedTorrents.Count == 1
+                ? Strings.Get("FlyoutSelectionCountSingle")
+                : Strings.Format("FlyoutSelectionCount", _selectedTorrents.Count);
+            return;
+        }
+
+        FooterText = !IsOffline
+            ? Strings.Get("FlyoutDropHint")
+            : _lastSuccess is { } time
+                ? Strings.Format("FlyoutLastRefresh", time)
+                : Strings.Get("FlyoutNeverRefreshed");
+    }
 }

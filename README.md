@@ -21,7 +21,8 @@ On first start, click the tray icon and choose **Set up connection**.
   The options button sets a download folder on the server and whether to add paused.
 - **Row actions:** pause or resume with one click. The **⋯** menu has details (trackers, peers, ratio), copy name,
   **Remove from list** (keeps the files), and **Remove and delete data…** (always asks first).
-- **Multi-select:** Ctrl+click or Shift+click selects several torrents; right-click then pauses, resumes, removes, or
+- **Multi-select:** check the row checkbox, or Ctrl+click / Shift+click rows, to select several torrents; the bottom
+  status line shows how many items are selected. Right-click then pauses, resumes, removes, or
   deletes the whole selection (deleting with data asks once with count and total size).
 - **Several servers:** switch with the arrow next to the server name. Each server keeps its own password.
 - **Watch folders:** new `.torrent` files in chosen folders are uploaded once fully written, retried when the server is

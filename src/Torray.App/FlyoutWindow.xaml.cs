@@ -406,6 +406,59 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         }
     }
 
+    // Guards against the selection change feeding back into the checkbox through the one-way binding.
+    private bool _applyingCheckBox;
+
+    private void OnSelectionCheckBoxChecked(object sender, RoutedEventArgs e) => ApplyCheckBoxSelection(sender);
+
+    private void OnSelectionCheckBoxUnchecked(object sender, RoutedEventArgs e) => ApplyCheckBoxSelection(sender);
+
+    // The checkbox mirrors the row selection; here the click drives the list selection instead, so Ctrl/Shift-click
+    // and the checkbox never disagree. Checking replaces the selection unless Ctrl is held, like a plain click.
+    private void ApplyCheckBoxSelection(object sender)
+    {
+        if (_applyingCheckBox
+            || sender is not CheckBox { DataContext: TorrentItemViewModel item } checkBox
+            || ItemsControl.ItemsControlFromItemContainer(checkBox) is not ListBox list
+            || list.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row)
+        {
+            return;
+        }
+
+        // List-side changes (row click, Shift range, filter change, container recycling) reach the checkbox
+        // through the one-way binding, so IsChecked and IsSelected already match. Only a real click leaves them
+        // out of sync, and only that case may feed back into the selection.
+        if (checkBox.IsChecked == row.IsSelected)
+        {
+            return;
+        }
+
+        _applyingCheckBox = true;
+        try
+        {
+            if (checkBox.IsChecked == true)
+            {
+                if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+                {
+                    list.SelectedItems.Clear();
+                }
+
+                if (!list.SelectedItems.Contains(item))
+                {
+                    list.SelectedItems.Add(item);
+                }
+            }
+            else
+            {
+                list.SelectedItems.Remove(item);
+            }
+        }
+        finally
+        {
+            _applyingCheckBox = false;
+        }
+    }
+
     // A filter change invalidates the previous selection; the batch commands must not act on hidden rows.
     private void OnFilterSelectionChanged(object sender, SelectionChangedEventArgs e) => TorrentList.SelectedItems.Clear();
 
