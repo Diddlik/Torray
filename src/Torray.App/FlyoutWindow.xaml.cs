@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using Forms = System.Windows.Forms;
 
 namespace Torray.App;
@@ -419,15 +420,19 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
     {
         if (_applyingCheckBox
             || sender is not CheckBox { DataContext: TorrentItemViewModel item } checkBox
-            || ItemsControl.ItemsControlFromItemContainer(checkBox) is not ListBox list
-            || list.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row)
+            || FindAncestor<ListBoxItem>(checkBox) is not ListBoxItem row
+            || ItemsControl.ItemsControlFromItemContainer(row) is not ListBox list)
         {
             return;
         }
 
+        // ItemsControlFromItemContainer only resolves generated containers, never elements inside the item
+        // template; passing the checkbox itself always yielded null and silently dropped every checkbox click,
+        // so the ListBox must come from the row container found above.
         // List-side changes (row click, Shift range, filter change, container recycling) reach the checkbox
         // through the one-way binding, so IsChecked and IsSelected already match. Only a real click leaves them
-        // out of sync, and only that case may feed back into the selection.
+        // out of sync, and only that case may feed back into the selection; without this check a binding-driven
+        // Checked event would run the plain-click branch and clear the selection mid Ctrl/Shift operation.
         if (checkBox.IsChecked == row.IsSelected)
         {
             return;
@@ -461,6 +466,23 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
 
     // A filter change invalidates the previous selection; the batch commands must not act on hidden rows.
     private void OnFilterSelectionChanged(object sender, SelectionChangedEventArgs e) => TorrentList.SelectedItems.Clear();
+
+    // Walks up the visual tree from an element inside the row template to its nearest ancestor of type T.
+    private static T? FindAncestor<T>(DependencyObject source) where T : DependencyObject
+    {
+        var parent = VisualTreeHelper.GetParent(source);
+        while (parent is not null)
+        {
+            if (parent is T found)
+            {
+                return found;
+            }
+
+            parent = VisualTreeHelper.GetParent(parent);
+        }
+
+        return null;
+    }
 
     // Row actions without a mouse: Space or Enter pauses/resumes, Delete removes and keeps the files,
     // Shift+Delete deletes the files after confirmation, the menu key opens the row menu.
