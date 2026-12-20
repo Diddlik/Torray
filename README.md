@@ -57,8 +57,8 @@ dotnet run --project src/Torray.App
 ./scripts/pack.ps1   # local installer in artifacts/releases
 ```
 
-To release, set `<Version>` in `Directory.Build.props`, commit, and push a matching tag such as `v0.7.0`.
-The release workflow builds the installer and publishes the GitHub release that installed copies update from.
+To release, push a SemVer tag such as `v0.7.0`.
+The release workflow derives the build and installer version from the tag, builds the installer, and publishes the GitHub release that installed copies update from.
 
 See [REQUIREMENTS.md](REQUIREMENTS.md) for the full specification. Not implemented yet (spec P1): a drop target on the
 tray icon, a clipboard magnet helper, file selection and priorities, per-torrent speed limits, search, and
