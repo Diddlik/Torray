@@ -415,7 +415,8 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
     private void OnSelectionCheckBoxUnchecked(object sender, RoutedEventArgs e) => ApplyCheckBoxSelection(sender);
 
     // The checkbox mirrors the row selection; here the click drives the list selection instead, so Ctrl/Shift-click
-    // and the checkbox never disagree. Checking replaces the selection unless Ctrl is held, like a plain click.
+    // and the checkbox never disagree. Ticking a checkbox toggles only its own row, like a check list, so several
+    // rows can be ticked without Ctrl. Row clicks keep the standard replace / Ctrl / Shift behavior.
     private void ApplyCheckBoxSelection(object sender)
     {
         if (_applyingCheckBox
@@ -443,11 +444,6 @@ public partial class FlyoutWindow : Window, IFlyoutDialogs
         {
             if (checkBox.IsChecked == true)
             {
-                if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
-                {
-                    list.SelectedItems.Clear();
-                }
-
                 if (!list.SelectedItems.Contains(item))
                 {
                     list.SelectedItems.Add(item);
