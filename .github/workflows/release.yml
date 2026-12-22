@@ -14,6 +14,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The release notes need the history and the previous tag.
+          fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -29,6 +32,11 @@ jobs:
           "value=$version" >> $env:GITHUB_OUTPUT
 
       - run: dotnet test Torray.slnx
+
+      # Notes from the files added to release-notes/ since the previous tag.
+      - name: Release notes
+        shell: pwsh
+        run: ./scripts/release-notes.ps1 -OutFile "$env:RUNNER_TEMP/release-notes.md" -Heading '## Changes'
 
       - name: Download the previous release for delta updates
         shell: pwsh
@@ -46,3 +54,9 @@ jobs:
           dotnet vpk upload github --repoUrl "https://github.com/${{ github.repository }}"
           --token "${{ secrets.GITHUB_TOKEN }}" --outputDir artifacts/releases
           --publish --tag "${{ github.ref_name }}" --releaseName "Torray ${{ github.ref_name }}"
+
+      - name: Add the notes to the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --notes-file "$env:RUNNER_TEMP/release-notes.md"
